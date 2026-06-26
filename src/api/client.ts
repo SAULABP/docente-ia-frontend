@@ -1,4 +1,4 @@
-const BASE_URL = "http://localhost:8080/api";
+const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api";
 // Lee el token guardado y arma las cabeceras de autenticación
 function authHeaders(): HeadersInit {
   const token = localStorage.getItem("token");
@@ -229,4 +229,28 @@ export async function prepararTrabajoDrive(trabajoId: string): Promise<void> {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error ?? "Error al preparar el trabajo");
   }
+}
+
+// Descarga un archivo del backend (con token) y dispara la descarga en el navegador
+async function descargarArchivo(endpoint: string, nombreArchivo: string) {
+  const res = await fetch(`${BASE_URL}${endpoint}`, { headers: authHeaders() });
+  if (!res.ok) throw new Error("Error al descargar el archivo");
+
+  const blob = await res.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombreArchivo;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
+}
+
+export function exportarExcel() {
+  return descargarArchivo("/export/excel", "DocenteIA_trabajos.xlsx");
+}
+
+export function exportarPDF() {
+  return descargarArchivo("/export/pdf", "DocenteIA_trabajos.pdf");
 }

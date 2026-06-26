@@ -1,31 +1,37 @@
-import {
-    exportarExcel,
-    exportarPDF,
-    exportarRetroalimentaciones,
-  } from "../data/exportar";
-  
-  interface Props {
-    cursoId: string | "todos";
+import { useState } from "react";
+import { exportarExcel, exportarPDF } from "../api/client";
+
+export default function BarraExportacion() {
+  const [descargando, setDescargando] = useState<string | null>(null);
+
+  async function descargar(tipo: "excel" | "pdf") {
+    setDescargando(tipo);
+    try {
+      if (tipo === "excel") await exportarExcel();
+      else await exportarPDF();
+    } catch (e) {
+      alert("Error al exportar: " + (e as Error).message);
+    } finally {
+      setDescargando(null);
+    }
   }
-  
-  export default function BarraExportacion({ cursoId }: Props) {
-    const botones = [
-      { label: "📊 Exportar Excel", fn: () => exportarExcel(cursoId), clase: "border-green-300 text-green-700 hover:bg-green-50" },
-      { label: "📄 Exportar PDF", fn: () => exportarPDF(cursoId), clase: "border-red-300 text-red-700 hover:bg-red-50" },
-      { label: "💬 Descargar retroalimentaciones", fn: () => exportarRetroalimentaciones(cursoId), clase: "border-brand-300 text-brand-700 hover:bg-brand-50" },
-    ];
-  
-    return (
-      <div className="flex flex-wrap gap-2 mb-5">
-        {botones.map((b) => (
-          <button
-            key={b.label}
-            onClick={b.fn}
-            className={`px-3 py-2 rounded-lg border text-sm font-medium transition-colors bg-white ${b.clase}`}
-          >
-            {b.label}
-          </button>
-        ))}
-      </div>
-    );
-  }
+
+  return (
+    <div className="flex flex-wrap gap-2 mb-5">
+      <button
+        onClick={() => descargar("excel")}
+        disabled={descargando !== null}
+        className="px-3 py-2 rounded-lg border border-green-300 text-green-700 text-sm font-medium hover:bg-green-50 transition-colors bg-white disabled:opacity-60"
+      >
+        {descargando === "excel" ? "Generando…" : "📊 Exportar Excel"}
+      </button>
+      <button
+        onClick={() => descargar("pdf")}
+        disabled={descargando !== null}
+        className="px-3 py-2 rounded-lg border border-red-300 text-red-700 text-sm font-medium hover:bg-red-50 transition-colors bg-white disabled:opacity-60"
+      >
+        {descargando === "pdf" ? "Generando…" : "📄 Exportar PDF"}
+      </button>
+    </div>
+  );
+}
